@@ -16,7 +16,7 @@ This creates `D:\titania\example-tool` with `core`, `core_c`, `cli`, `viewmodels
 ```cmake
 include(FetchContent)
 set(TITANIA_UI_REPOSITORY "${CMAKE_CURRENT_SOURCE_DIR}/../titania-ui" CACHE STRING "titania-ui Git repository")
-FetchContent_Declare(titania_ui GIT_REPOSITORY "${TITANIA_UI_REPOSITORY}" GIT_TAG v0.1.0 SOURCE_SUBDIR cmake)
+FetchContent_Declare(titania_ui GIT_REPOSITORY "${TITANIA_UI_REPOSITORY}" GIT_TAG v0.2.0 SOURCE_SUBDIR cmake)
 FetchContent_MakeAvailable(titania_ui)        # populates only (SOURCE_SUBDIR has no CMakeLists.txt)
 include("${titania_ui_SOURCE_DIR}/cmake/TitaniaBuild.cmake")
 titania_configure_project()                   # C++23, MSVC 14.52 check, Qt 6.12, bin/ output folder
@@ -43,6 +43,7 @@ To work on titania-ui and an app together, set `FETCHCONTENT_SOURCE_DIR_TITANIA_
 | `titania::AccentColorSetting` | Settings > Appearance > Accent color |
 | `titania::fluentIcon(glyph::...)` | Resolution-independent Segoe Fluent Icons that follow the palette |
 | `titania::showAbout` | Help > About |
+| `titania::importLegacySettings` | One-time copy of an app's earlier `QSettings` scope into `Titania/<App>` |
 | `titania::styleDockManager` (`titania::ui_docking`) | Qt Advanced Docking System 4.5.0 with the Titania style |
 
 | Tool | Purpose |

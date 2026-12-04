@@ -3,6 +3,7 @@
 
 #include <QApplication>
 #include <QMessageBox>
+#include <QSettings>
 
 #ifdef Q_OS_WIN
 #include <shobjidl.h>
@@ -37,6 +38,21 @@ void titania::initialize(QApplication& app, const AppIdentity& identity)
     QApplication::setApplicationName(identity.name);
     QApplication::setApplicationVersion(identity.version);
     applyTheme(app);
+}
+
+int titania::importLegacySettings(const QString& organization, const QString& application)
+{
+    QSettings current;
+    if (!current.allKeys().isEmpty()) {
+        return 0;
+    }
+    const QSettings legacy(organization, application);
+    const QStringList keys = legacy.allKeys();
+    for (const QString& key : keys) {
+        current.setValue(key, legacy.value(key));
+    }
+    current.sync();
+    return static_cast<int>(keys.size());
 }
 
 const titania::AppIdentity& titania::identity()

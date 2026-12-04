@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(TitaniaUi VERSION 0.1.0 LANGUAGES CXX)
+project(TitaniaUi VERSION 0.2.0 LANGUAGES CXX)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/TitaniaBuild.cmake")
 

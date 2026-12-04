@@ -80,6 +80,29 @@ TEST_CASE("settings window titles itself and accepts sections")
     CHECK(window.isVisible());
 }
 
+TEST_CASE("legacy settings import once into an empty Titania scope")
+{
+    QSettings current;
+    current.clear();
+    QSettings legacy(QStringLiteral("TitaniaUiTestsLegacy"), QStringLiteral("Legacy"));
+    legacy.clear();
+    legacy.setValue(QStringLiteral("tools/polyglot"), QStringLiteral("C:/polyglot.exe"));
+    legacy.setValue(QStringLiteral("games/columns/Event"), false);
+    legacy.sync();
+
+    CHECK(titania::importLegacySettings(QStringLiteral("TitaniaUiTestsLegacy"), QStringLiteral("Legacy")) == 2);
+    CHECK(QSettings().value(QStringLiteral("tools/polyglot")).toString() == QStringLiteral("C:/polyglot.exe"));
+    CHECK_FALSE(QSettings().value(QStringLiteral("games/columns/Event")).toBool());
+    CHECK(legacy.contains(QStringLiteral("tools/polyglot")));
+
+    legacy.setValue(QStringLiteral("tools/polyglot"), QStringLiteral("D:/changed.exe"));
+    CHECK(titania::importLegacySettings(QStringLiteral("TitaniaUiTestsLegacy"), QStringLiteral("Legacy")) == 0);
+    CHECK(QSettings().value(QStringLiteral("tools/polyglot")).toString() == QStringLiteral("C:/polyglot.exe"));
+
+    current.clear();
+    legacy.clear();
+}
+
 int main(int argc, char* argv[])
 {
     QApplication app(argc, argv);

@@ -17,6 +17,8 @@ param(
     [Parameter(Mandatory)] [string] $OutputDir,
     [string[]] $Notices = @(),
     [string] $Version,
+    # A preferred install folder, used when its drive exists, such as 'D:\Homebase'.
+    [string] $PreferredDir,
     [string] $QtRoot = $env:Qt6_ROOT,
     [string] $RedistRoot = $env:VCToolsRedistDir,
     [string] $Iscc
@@ -78,13 +80,16 @@ try {
     foreach ($notice in $Notices) { Copy-Item -LiteralPath $notice -Destination $licenses.FullName }
 
     $outputBase = ($AppName -replace '[^A-Za-z0-9]', '') + 'Setup'
-    Invoke-Checked $Iscc @(
+    $extra = @()
+    if ($PreferredDir) { $extra += "/DPreferredDir=$PreferredDir" }
+    Invoke-Checked $Iscc (@(
         '/Q', "/O$($output.FullName)",
         "/DAppName=$AppName", "/DAppExe=$AppExe", "/DAppId=$($AppId.ToString().ToUpperInvariant())",
         "/DAppUserModelId=$AppUserModelId", "/DAppVersion=$Version", "/DPayload=$($stage.FullName)",
-        "/DSetupIcon=$((Resolve-Path -LiteralPath $SetupIcon).Path)", "/DOutputBaseFilename=$outputBase",
+        "/DSetupIcon=$((Resolve-Path -LiteralPath $SetupIcon).Path)", "/DOutputBaseFilename=$outputBase"
+    ) + $extra + @(
         (Join-Path $uiRoot 'installer\Titania.iss')
-    )
+    ))
     $setup = Join-Path $output.FullName "$outputBase.exe"
     Write-Output "Built $setup ($AppName $Version)"
 } finally {

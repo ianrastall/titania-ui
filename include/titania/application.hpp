@@ -20,6 +20,11 @@ void prepareProcess(const AppIdentity& identity);
 // Call after constructing QApplication: names, QSettings scope (Titania/<name>) and the theme.
 void initialize(QApplication& app, const AppIdentity& identity);
 
+// Copies every value from an app's earlier QSettings scope (organization/application) into the
+// Titania scope, only while the Titania scope is still empty. The earlier scope is left intact.
+// Call after initialize(). Returns the number of values copied.
+int importLegacySettings(const QString& organization, const QString& application);
+
 // The identity passed to initialize().
 [[nodiscard]] const AppIdentity& identity();
 

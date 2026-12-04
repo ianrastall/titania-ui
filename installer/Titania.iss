@@ -36,7 +36,13 @@ AppPublisher=Titania
 VersionInfoVersion={#AppVersion}
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#AppExe}
+#ifdef PreferredDir
+; The app's preferred folder when its drive exists, otherwise the per-user Programs folder.
+; An upgrade keeps whatever folder the existing installation uses.
+DefaultDirName={code:GetDefaultDir}
+#else
 DefaultDirName={localappdata}\Programs\{#AppName}
+#endif
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 PrivilegesRequired=lowest
@@ -69,3 +75,14 @@ Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{ap
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Open {#AppName}"; Flags: nowait postinstall skipifsilent
+
+#ifdef PreferredDir
+[Code]
+function GetDefaultDir(Param: String): String;
+begin
+  if DirExists(ExtractFileDrive('{#PreferredDir}') + '\') then
+    Result := '{#PreferredDir}'
+  else
+    Result := ExpandConstant('{localappdata}\Programs\{#AppName}');
+end;
+#endif
