@@ -7,10 +7,15 @@ __APP_NS__::MainViewModel::MainViewModel(QObject* parent)
 {
 }
 
-QString __APP_NS__::MainViewModel::version() const
+QString __APP_NS__::MainViewModel::applicationVersion()
 {
     const auto value = __APP_NS__::version();
     return QString::fromUtf8(value.data(), static_cast<qsizetype>(value.size()));
+}
+
+QString __APP_NS__::MainViewModel::version() const
+{
+    return applicationVersion();
 }
 
 QString __APP_NS__::MainViewModel::status() const

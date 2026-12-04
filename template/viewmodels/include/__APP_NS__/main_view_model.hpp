@@ -14,6 +14,9 @@ class MainViewModel final : public QObject {
 public:
     explicit MainViewModel(QObject* parent = nullptr);
 
+    // The release version, available before any QApplication exists.
+    [[nodiscard]] static QString applicationVersion();
+
     [[nodiscard]] QString version() const;
     [[nodiscard]] QString status() const;
 

@@ -1,7 +1,6 @@
 #include "main_window.hpp"
 
 #include <__APP_NS__/main_view_model.hpp>
-#include <__APP_NS__/version.hpp>
 
 #include <titania/application.hpp>
 
@@ -11,11 +10,10 @@
 
 int main(int argc, char* argv[])
 {
-    const auto version = __APP_NS__::version();
     const titania::AppIdentity identity{
         QStringLiteral("__APP_NAME__"),
         QStringLiteral("__APP_ID__"),
-        QString::fromUtf8(version.data(), static_cast<qsizetype>(version.size())),
+        __APP_NS__::MainViewModel::applicationVersion(),
         QStringLiteral("MIT"),
     };
     titania::prepareProcess(identity);
