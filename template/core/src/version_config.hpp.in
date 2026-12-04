@@ -1,0 +1,3 @@
+#pragma once
+
+#define __APP_MACRO___PROJECT_VERSION "@PROJECT_VERSION@"

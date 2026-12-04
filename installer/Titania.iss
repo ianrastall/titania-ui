@@ -1,0 +1,71 @@
+; Shared per-user installer for Titania applications. Build through tools/Build-TitaniaInstaller.ps1,
+; which supplies every define below.
+
+#ifndef AppName
+  #error AppName is required
+#endif
+#ifndef AppExe
+  #error AppExe is required
+#endif
+#ifndef AppId
+  #error AppId (a GUID without braces) is required
+#endif
+#ifndef AppUserModelId
+  #error AppUserModelId is required
+#endif
+#ifndef AppVersion
+  #error AppVersion is required
+#endif
+#ifndef Payload
+  #error Payload is required
+#endif
+#ifndef SetupIcon
+  #error SetupIcon is required
+#endif
+#ifndef OutputBaseFilename
+  #define OutputBaseFilename AppName + "Setup"
+#endif
+
+[Setup]
+; The AppId never changes, so a new version upgrades the existing installation in place.
+AppId={{{#AppId}}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppVerName={#AppName} {#AppVersion}
+AppPublisher=Titania
+VersionInfoVersion={#AppVersion}
+UninstallDisplayName={#AppName}
+UninstallDisplayIcon={app}\{#AppExe}
+DefaultDirName={localappdata}\Programs\{#AppName}
+DisableProgramGroupPage=yes
+DisableDirPage=auto
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.17763
+OutputBaseFilename={#OutputBaseFilename}
+SetupIconFile={#SetupIcon}
+WizardStyle=modern dark windows11
+CloseApplications=yes
+RestartApplications=no
+SolidCompression=yes
+Compression=lzma2/max
+
+[InstallDelete]
+; Runtime folders are replaced whole so an upgrade never mixes Qt plugins from two releases.
+; Settings and user data live elsewhere and are never touched.
+Type: filesandordirs; Name: "{app}\platforms"
+Type: filesandordirs; Name: "{app}\styles"
+Type: filesandordirs; Name: "{app}\imageformats"
+Type: filesandordirs; Name: "{app}\iconengines"
+Type: filesandordirs; Name: "{app}\generic"
+Type: filesandordirs; Name: "{app}\licenses"
+
+[Files]
+Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; AppUserModelID: "{#AppUserModelId}"
+
+[Run]
+Filename: "{app}\{#AppExe}"; Description: "Open {#AppName}"; Flags: nowait postinstall skipifsilent
