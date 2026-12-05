@@ -15,7 +15,7 @@ This creates `D:\titania\example-tool` with `core`, `core_c`, `cli`, `viewmodels
 
 ```cmake
 include(FetchContent)
-set(TITANIA_UI_REPOSITORY "${CMAKE_CURRENT_SOURCE_DIR}/../titania-ui" CACHE STRING "titania-ui Git repository")
+set(TITANIA_UI_REPOSITORY "https://github.com/ianrastall/titania-ui.git" CACHE STRING "titania-ui Git repository")
 FetchContent_Declare(titania_ui GIT_REPOSITORY "${TITANIA_UI_REPOSITORY}" GIT_TAG v0.2.0 SOURCE_SUBDIR cmake)
 FetchContent_MakeAvailable(titania_ui)        # populates only (SOURCE_SUBDIR has no CMakeLists.txt)
 include("${titania_ui_SOURCE_DIR}/cmake/TitaniaBuild.cmake")
