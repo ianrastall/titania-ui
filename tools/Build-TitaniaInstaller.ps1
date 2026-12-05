@@ -19,6 +19,11 @@ param(
     [string] $Version,
     # A preferred install folder, used when its drive exists, such as 'D:\Homebase'.
     [string] $PreferredDir,
+    # Files and folders that an earlier release left in the install folder, relative to it, deleted
+    # before the new files are copied. Wildcards are allowed, such as '*.winmd'. Neither may name the
+    # uninstaller (unins000.*), leave the install folder or contain quotes or braces.
+    [string[]] $DeleteFiles = @(),
+    [string[]] $DeleteFolders = @(),
     [string] $QtRoot = $env:Qt6_ROOT,
     [string] $RedistRoot = $env:VCToolsRedistDir,
     [string] $Iscc
@@ -42,6 +47,22 @@ if (!$Iscc) {
 if (!$Iscc) { throw 'Inno Setup 6 is required.' }
 if (!$QtRoot -or !$RedistRoot) { throw 'Set Qt6_ROOT and VCToolsRedistDir; run D:\titania\toolchain\Enter-Toolchain.ps1 first.' }
 
+function Test-DeletePattern([string] $Pattern) {
+    $parts = $Pattern -split '[\\/]'
+    if (!$Pattern -or [IO.Path]::IsPathRooted($Pattern) -or $Pattern.IndexOfAny([char[]]':"{}') -ge 0 -or
+        $parts -contains '..' -or $parts -contains '.' -or $parts -contains '') {
+        throw "Delete pattern '$Pattern' must be a relative path inside the install folder."
+    }
+    foreach ($uninstaller in 'unins000.exe', 'unins000.dat', 'unins000.msg') {
+        if ($parts.Count -eq 1 -and $uninstaller -like $Pattern) { throw "Delete pattern '$Pattern' matches the uninstaller." }
+    }
+    return $Pattern -replace '/', '\'
+}
+$deletions = @(
+    foreach ($pattern in $DeleteFiles) { "Type: files; Name: ""{app}\$(Test-DeletePattern $pattern)""" }
+    foreach ($pattern in $DeleteFolders) { "Type: filesandordirs; Name: ""{app}\$(Test-DeletePattern $pattern)""" }
+)
+
 $BuildDir = (Resolve-Path -LiteralPath $BuildDir).Path
 if (!$Version) {
     $cache = Get-Content -LiteralPath (Join-Path $BuildDir 'CMakeCache.txt')
@@ -50,6 +71,7 @@ if (!$Version) {
     $Version = $Matches[1]
 }
 
+$deleteFile = $null
 $output = New-Item -ItemType Directory -Force -Path $OutputDir
 $stage = New-Item -ItemType Directory -Path (Join-Path $output.FullName ('stage-' + [guid]::NewGuid().ToString('N')))
 try {
@@ -82,6 +104,12 @@ try {
     $outputBase = ($AppName -replace '[^A-Za-z0-9]', '') + 'Setup'
     $extra = @()
     if ($PreferredDir) { $extra += "/DPreferredDir=$PreferredDir" }
+    if ($deletions.Count) {
+        # Beside the payload, not in it, so it is never installed.
+        $deleteFile = "$($stage.FullName).iss"
+        Set-Content -LiteralPath $deleteFile -Encoding utf8 -Value (@('[InstallDelete]') + $deletions)
+        $extra += "/DInstallDeleteFile=$deleteFile"
+    }
     Invoke-Checked $Iscc (@(
         '/Q', "/O$($output.FullName)",
         "/DAppName=$AppName", "/DAppExe=$AppExe", "/DAppId=$($AppId.ToString().ToUpperInvariant())",
@@ -94,6 +122,7 @@ try {
     Write-Output "Built $setup ($AppName $Version)"
 } finally {
     # The staging folder is unique to this run and lies under the output folder.
+    if ($deleteFile) { Remove-Item -LiteralPath $deleteFile -Force -ErrorAction SilentlyContinue }
     $resolved = (Resolve-Path -LiteralPath $stage.FullName).Path
     if ($resolved.StartsWith($output.FullName.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
         Remove-Item -LiteralPath $resolved -Recurse -Force

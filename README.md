@@ -16,7 +16,7 @@ This creates `D:\titania\example-tool` with `core`, `core_c`, `cli`, `viewmodels
 ```cmake
 include(FetchContent)
 set(TITANIA_UI_REPOSITORY "https://github.com/ianrastall/titania-ui.git" CACHE STRING "titania-ui Git repository")
-FetchContent_Declare(titania_ui GIT_REPOSITORY "${TITANIA_UI_REPOSITORY}" GIT_TAG v0.2.0 SOURCE_SUBDIR cmake)
+FetchContent_Declare(titania_ui GIT_REPOSITORY "${TITANIA_UI_REPOSITORY}" GIT_TAG v0.3.0 SOURCE_SUBDIR cmake)
 FetchContent_MakeAvailable(titania_ui)        # populates only (SOURCE_SUBDIR has no CMakeLists.txt)
 include("${titania_ui_SOURCE_DIR}/cmake/TitaniaBuild.cmake")
 titania_configure_project()                   # C++23, MSVC 14.52 check, Qt 6.12, bin/ output folder
@@ -49,7 +49,7 @@ To work on titania-ui and an app together, set `FETCHCONTENT_SOURCE_DIR_TITANIA_
 | Tool | Purpose |
 | --- | --- |
 | `tools/New-TitaniaApp.ps1` | Create an app from `template/` |
-| `tools/Build-TitaniaInstaller.ps1` | Stage, deploy Qt and the MSVC runtime, and compile `installer/Titania.iss` |
+| `tools/Build-TitaniaInstaller.ps1` | Stage, deploy Qt and the MSVC runtime, and compile `installer/Titania.iss`; `-DeleteFiles` and `-DeleteFolders` clear what an earlier release left in the install folder |
 | `tools/Test-TitaniaInstall.ps1` | Temporary install, Start shortcut and AppUserModelID check, smoke test without the Qt SDK, uninstall |
 | `tools/Test-TitaniaStyle.ps1` | The style check |
 

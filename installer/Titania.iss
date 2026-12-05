@@ -67,6 +67,11 @@ Type: filesandordirs; Name: "{app}\iconengines"
 Type: filesandordirs; Name: "{app}\generic"
 Type: filesandordirs; Name: "{app}\licenses"
 
+#ifdef InstallDeleteFile
+; Files an earlier release left behind, from Build-TitaniaInstaller.ps1 -DeleteFiles and -DeleteFolders.
+  #include InstallDeleteFile
+#endif
+
 [Files]
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
