@@ -77,7 +77,14 @@ $stage = New-Item -ItemType Directory -Path (Join-Path $output.FullName ('stage-
 try {
     $bin = Join-Path $BuildDir 'bin'
     foreach ($file in $Files) {
-        Copy-Item -LiteralPath (Join-Path $bin $file) -Destination $stage.FullName
+        # A file or a folder of bin, installed at the same path relative to the install folder.
+        $parts = $file -split '[\\/]'
+        if (!$file -or [IO.Path]::IsPathRooted($file) -or $parts -contains '..' -or $parts -contains '') {
+            throw "File '$file' must be a relative path inside the build's bin folder."
+        }
+        $target = Join-Path $stage.FullName $file
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+        Copy-Item -LiteralPath (Join-Path $bin $file) -Destination $target -Recurse
     }
 
     $crt = @(Get-ChildItem -LiteralPath (Join-Path $RedistRoot 'x64') -Directory -Filter 'Microsoft.VC*.CRT')
@@ -99,7 +106,8 @@ try {
     $licenses = New-Item -ItemType Directory -Path (Join-Path $stage.FullName 'licenses')
     Copy-Item -LiteralPath (Join-Path $uiRoot 'installer\licenses\LGPL-3.0-only.txt'),
         (Join-Path $uiRoot 'installer\licenses\GPL-3.0-only.txt') -Destination $licenses.FullName
-    foreach ($notice in $Notices) { Copy-Item -LiteralPath $notice -Destination $licenses.FullName }
+    # A notice is a file, or a folder of them installed as a folder of licenses.
+    foreach ($notice in $Notices) { Copy-Item -LiteralPath $notice -Destination $licenses.FullName -Recurse }
 
     $outputBase = ($AppName -replace '[^A-Za-z0-9]', '') + 'Setup'
     $extra = @()
