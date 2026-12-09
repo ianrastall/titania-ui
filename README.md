@@ -16,7 +16,7 @@ This creates `D:\titania\example-tool` with `core`, `core_c`, `cli`, `viewmodels
 ```cmake
 include(FetchContent)
 set(TITANIA_UI_REPOSITORY "https://github.com/ianrastall/titania-ui.git" CACHE STRING "titania-ui Git repository")
-FetchContent_Declare(titania_ui GIT_REPOSITORY "${TITANIA_UI_REPOSITORY}" GIT_TAG v0.6.0 SOURCE_SUBDIR cmake)
+FetchContent_Declare(titania_ui GIT_REPOSITORY "${TITANIA_UI_REPOSITORY}" GIT_TAG v0.7.0 SOURCE_SUBDIR cmake)
 FetchContent_MakeAvailable(titania_ui)        # populates only (SOURCE_SUBDIR has no CMakeLists.txt)
 include("${titania_ui_SOURCE_DIR}/cmake/TitaniaBuild.cmake")
 titania_configure_project()                   # C++23, MSVC 14.52 check, Qt 6.12, bin/ output folder
@@ -38,6 +38,7 @@ To work on titania-ui and an app together, set `FETCHCONTENT_SOURCE_DIR_TITANIA_
 | C++ | Purpose |
 | --- | --- |
 | `titania::prepareProcess`, `titania::initialize` | AppUserModelID, names, `QSettings` scope `Titania/<App>`, theme |
+| `titania::readSettings`, `titania::writeSettings` | Ordered asynchronous app settings on the Qt Core-only `titania::settings` target |
 | `titania::applyTheme`, `windowsAccentColor`, `storeAccent` | Fusion dark palette with the Windows or custom accent and contrast-checked selection and link colors |
 | `titania::SettingsWindow` | The one non-modal Settings window, Appearance first |
 | `titania::AccentColorSetting` | Settings > Appearance > Accent color |
@@ -52,6 +53,8 @@ To work on titania-ui and an app together, set `FETCHCONTENT_SOURCE_DIR_TITANIA_
 | `tools/Build-TitaniaInstaller.ps1` | Stage, deploy Qt and the MSVC runtime, and compile `installer/Titania.iss`; `-Files` names files or folders of the build's `bin`, installed at the same relative path, and `-Notices` files or folders for `licenses`; `-DeleteFiles` and `-DeleteFolders` clear what an earlier release left in the install folder; `-FileTypes` with `-FileTypeName` and `-AppDescription` lists the app under Open with and in Default apps for those extensions, never taking a default; `-ReplacesAppId` with `-ReplacesName` uninstalls an earlier app this one replaces |
 | `tools/Test-TitaniaInstall.ps1` | Temporary install, Start shortcut and AppUserModelID check, the Open with and Default apps entries, smoke test without the Qt SDK, uninstall |
 | `tools/Test-TitaniaStyle.ps1` | The style check |
+
+Settings controls update their in-memory state immediately. Link `titania::settings` from a view model and pass grouped key/value changes to `titania::writeSettings`. Its future completes after the worker syncs the settings. Use a `QFutureWatcher` for the final window-layout save so normal close waits for it while the event loop remains responsive. `titania::readSettings` takes a map of keys and defaults and runs in the same submission order.
 
 ## Build and test
 

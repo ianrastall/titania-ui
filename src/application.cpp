@@ -1,6 +1,8 @@
 #include <titania/application.hpp>
 #include <titania/theme.hpp>
 
+#include "theme_p.hpp"
+
 #include <QApplication>
 #include <QMessageBox>
 #include <QSettings>
@@ -52,6 +54,7 @@ int titania::importLegacySettings(const QString& organization, const QString& ap
         current.setValue(key, legacy.value(key));
     }
     current.sync();
+    if (!keys.isEmpty()) reloadStoredAccent();
     return static_cast<int>(keys.size());
 }
 

@@ -1,5 +1,6 @@
 #include <titania/application.hpp>
 #include <titania/icons.hpp>
+#include <titania/settings.hpp>
 #include <titania/settings_window.hpp>
 #include <titania/theme.hpp>
 
@@ -16,7 +17,11 @@ namespace {
 // Keeps the test's accent choice out of real app settings.
 struct AccentScope {
     AccentScope() { titania::storeAccent(std::nullopt); }
-    ~AccentScope() { QSettings().remove(QStringLiteral("appearance")); }
+    ~AccentScope()
+    {
+        titania::storeAccent(std::nullopt);
+        titania::writeSettings({}, {QStringLiteral("appearance")}).waitForFinished();
+    }
 };
 
 }
@@ -54,10 +59,14 @@ TEST_CASE("theme applies Fusion, the palette and a stored accent")
     CHECK(palette.color(QPalette::Base) == QColor::fromRgb(titania::colors::base));
     CHECK(palette.color(QPalette::Highlight) == titania::selectionColor(QColor(0xE8, 0x11, 0x23)));
     CHECK(palette.color(QPalette::Disabled, QPalette::Text) == QColor::fromRgb(titania::colors::disabledText));
+    const auto accentKey = QStringLiteral("appearance/accent");
+    const QVariantMap defaultAccent{{accentKey, QString()}};
+    CHECK(titania::readSettings(defaultAccent).result().value(accentKey).toString() == QStringLiteral("#e81123"));
 
     titania::storeAccent(std::nullopt);
     CHECK_FALSE(titania::storedAccent().has_value());
     CHECK(titania::effectiveAccent() == titania::windowsAccentColor());
+    CHECK(titania::readSettings(defaultAccent).result().value(accentKey).toString().isEmpty());
 }
 
 TEST_CASE("glyph icons render at any size")
@@ -101,6 +110,29 @@ TEST_CASE("legacy settings import once into an empty Titania scope")
 
     current.clear();
     legacy.clear();
+}
+
+TEST_CASE("settings requests preserve write, read and removal order")
+{
+    const auto key = QStringLiteral("writer/order");
+    const auto other = QStringLiteral("writer/other");
+    const QVariantMap defaults{{key, -1}, {other, QStringLiteral("default")}};
+
+    auto first = titania::writeSettings({{key, 1}});
+    auto observed = titania::readSettings(defaults);
+    auto second = titania::writeSettings({{key, 2}, {other, QStringLiteral("saved")}});
+    auto latest = titania::readSettings(defaults);
+    auto removed = titania::writeSettings({}, {key, other});
+    auto reset = titania::readSettings(defaults);
+
+    REQUIRE(first.result() == QSettings::NoError);
+    REQUIRE(second.result() == QSettings::NoError);
+    REQUIRE(removed.result() == QSettings::NoError);
+    CHECK(observed.result().value(key).toInt() == 1);
+    CHECK(observed.result().value(other).toString() == QStringLiteral("default"));
+    CHECK(latest.result().value(key).toInt() == 2);
+    CHECK(latest.result().value(other).toString() == QStringLiteral("saved"));
+    CHECK(reset.result() == defaults);
 }
 
 int main(int argc, char* argv[])

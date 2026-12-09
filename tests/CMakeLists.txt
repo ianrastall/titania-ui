@@ -1,5 +1,5 @@
 add_executable(titania_ui_tests ui_test.cpp)
-target_link_libraries(titania_ui_tests PRIVATE titania::ui Catch2::Catch2)
+target_link_libraries(titania_ui_tests PRIVATE titania::ui titania::settings Catch2::Catch2)
 titania_set_warnings(titania_ui_tests)
 add_test(NAME ui.theme_and_widgets COMMAND titania_ui_tests)
 titania_qt_test_environment(ui.theme_and_widgets)

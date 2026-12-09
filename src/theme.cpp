@@ -1,4 +1,7 @@
 #include <titania/theme.hpp>
+#include <titania/settings.hpp>
+
+#include "theme_p.hpp"
 
 #include <QApplication>
 #include <QPalette>
@@ -13,6 +16,17 @@ namespace {
 
 constexpr auto accentKey = "appearance/accent";
 constexpr double minimumContrast = 4.5;
+
+struct AccentPreference {
+    QString organization, application;
+    QColor color;
+};
+
+AccentPreference& accentPreference()
+{
+    static AccentPreference preference;
+    return preference;
+}
 
 double channel(double value)
 {
@@ -64,22 +78,34 @@ QColor titania::windowsAccentColor()
     return QColor::fromRgb(colors::fallbackAccent);
 }
 
+void titania::reloadStoredAccent()
+{
+    accentPreference() = {QCoreApplication::organizationName(), QCoreApplication::applicationName(),
+        QColor::fromString(QSettings().value(accentKey, QString()).toString())};
+}
+
 std::optional<QColor> titania::storedAccent()
 {
-    const QColor color = QColor::fromString(QSettings().value(accentKey).toString());
-    if (!color.isValid()) {
-        return std::nullopt;
+    const auto& preference = accentPreference();
+    if (preference.organization != QCoreApplication::organizationName()
+        || preference.application != QCoreApplication::applicationName()) {
+        reloadStoredAccent();
     }
-    return color;
+    return preference.color.isValid() ? std::optional(preference.color) : std::nullopt;
 }
 
 void titania::storeAccent(std::optional<QColor> accent)
 {
-    QSettings settings;
-    if (accent && accent->isValid()) {
-        settings.setValue(accentKey, accent->name(QColor::HexRgb));
+    const auto previous = storedAccent();
+    const auto next = accent && accent->isValid() ? QColor::fromRgb(accent->rgb()) : QColor();
+    if (previous.value_or(QColor()) == next) {
+        return;
+    }
+    accentPreference().color = next;
+    if (next.isValid()) {
+        writeSettings({{QString::fromLatin1(accentKey), next.name(QColor::HexRgb)}});
     } else {
-        settings.remove(accentKey);
+        writeSettings({}, {QString::fromLatin1(accentKey)});
     }
 }
 
