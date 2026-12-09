@@ -32,6 +32,13 @@ param(
     [string] $FileTypeName,
     # One plain line for Default apps, such as 'Reads books, comics and documents.' Required with -FileTypes.
     [string] $AppDescription,
+    # An earlier per-user app this one replaces, such as the same app from another stack, by its
+    # Inno Setup AppId. Setup runs its uninstaller silently first (its settings and data stay, as its
+    # own uninstaller leaves them) and stops if it cannot. An uninstall entry whose uninstaller is gone
+    # or is now this app's, as when both used one folder, is removed.
+    [guid] $ReplacesAppId,
+    # The replaced app's name, for the message when it cannot be uninstalled. Required with -ReplacesAppId.
+    [string] $ReplacesName,
     [string] $QtRoot = $env:Qt6_ROOT,
     [string] $RedistRoot = $env:VCToolsRedistDir,
     [string] $Iscc
@@ -160,6 +167,16 @@ try {
     $outputBase = ($AppName -replace '[^A-Za-z0-9]', '') + 'Setup'
     $extra = @()
     if ($PreferredDir) { $extra += "/DPreferredDir=$PreferredDir" }
+    if ($PSBoundParameters.ContainsKey('ReplacesAppId')) {
+        if ($ReplacesName -notmatch '^[A-Za-z0-9 .-]+$') {
+            throw '-ReplacesAppId needs -ReplacesName: letters, digits, spaces, dots and hyphens.'
+        }
+        if ($ReplacesAppId -eq $AppId) { throw '-ReplacesAppId must differ from -AppId.' }
+        $uninstall = 'Software\Microsoft\Windows\CurrentVersion\Uninstall'
+        $extra += "/DReplacedKey=$uninstall\{$($ReplacesAppId.ToString().ToUpperInvariant())}_is1"
+        $extra += "/DOwnKey=$uninstall\{$($AppId.ToString().ToUpperInvariant())}_is1"
+        $extra += "/DReplacesName=$ReplacesName"
+    }
     if ($deletions.Count) {
         # Beside the payload, not in it, so it is never installed.
         $deleteFile = "$($stage.FullName).iss"

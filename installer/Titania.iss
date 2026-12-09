@@ -90,13 +90,48 @@ Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{ap
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Open {#AppName}"; Flags: nowait postinstall skipifsilent
 
-#ifdef PreferredDir
+#if defined(PreferredDir) || defined(ReplacedKey)
 [Code]
+#endif
+#ifdef PreferredDir
 function GetDefaultDir(Param: String): String;
 begin
   if DirExists(ExtractFileDrive('{#PreferredDir}') + '\') then
     Result := '{#PreferredDir}'
   else
     Result := ExpandConstant('{localappdata}\Programs\{#AppName}');
+end;
+#endif
+
+#ifdef ReplacedKey
+// The app this one replaces (Build-TitaniaInstaller.ps1 -ReplacesAppId) is uninstalled first by its
+// own uninstaller, which leaves its settings and data. An entry whose uninstaller is gone, or is now
+// this app's because both used one folder, is only removed.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Uninstaller, Own: String;
+  ResultCode, Waited: Integer;
+begin
+  Result := '';
+  if not RegQueryStringValue(HKCU, '{#ReplacedKey}', 'UninstallString', Uninstaller) then
+    exit;
+  Uninstaller := RemoveQuotes(Uninstaller);
+  if not RegQueryStringValue(HKCU, '{#OwnKey}', 'UninstallString', Own) then
+    Own := '';
+  if FileExists(Uninstaller) and (CompareText(Uninstaller, RemoveQuotes(Own)) <> 0) then
+  begin
+    Exec(Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    // The uninstaller finishes from a copy of itself, then deletes the original: wait for both.
+    Waited := 0;
+    while (RegKeyExists(HKCU, '{#ReplacedKey}') or FileExists(Uninstaller)) and (Waited < 120000) do
+    begin
+      Sleep(250);
+      Waited := Waited + 250;
+    end;
+    if RegKeyExists(HKCU, '{#ReplacedKey}') then
+      Result := '{#ReplacesName} could not be uninstalled. Close it, then run Setup again.';
+  end
+  else
+    RegDeleteKeyIncludingSubkeys(HKCU, '{#ReplacedKey}');
 end;
 #endif
