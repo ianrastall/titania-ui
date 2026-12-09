@@ -4,7 +4,8 @@
 .DESCRIPTION
     Installs silently into a temporary folder, checks the Start shortcut's target and AppUserModelID,
     runs the installed app's smoke test (and optionally the CLI) with the Qt SDK and toolchain removed
-    from PATH, then uninstalls and confirms the shortcut and uninstall entry are gone.
+    from PATH, checks the file types registered for Open with and Default apps, then uninstalls and
+    confirms the shortcut, the uninstall entry and those registrations are gone.
     Refuses to run when the app is already installed, so a real installation is never disturbed.
 #>
 param(
@@ -24,6 +25,14 @@ if (Test-Path -LiteralPath $uninstallKey) { throw "$AppName is already installed
 $programs = [Environment]::GetFolderPath([Environment+SpecialFolder]::Programs)
 $shortcut = Join-Path $programs "$AppName.lnk"
 if (Test-Path -LiteralPath $shortcut) { throw "The $AppName Start shortcut already exists." }
+
+$registered = 'HKCU:\Software\RegisteredApplications'
+$capabilities = "Software\Titania\$AppName\Capabilities"
+function Get-Registration {
+    $value = (Get-ItemProperty -LiteralPath $registered -Name $AppName -ErrorAction SilentlyContinue).$AppName
+    if ($value -eq $capabilities) { return $value }
+}
+$progIds = @()
 
 $Setup = (Resolve-Path -LiteralPath $Setup).Path
 $qa = (New-Item -ItemType Directory -Path (Join-Path $WorkDir ('install-check-' + [guid]::NewGuid().ToString('N').Substring(0, 8)))).FullName
@@ -50,6 +59,21 @@ try {
     if ($identity -ne $AppUserModelId) { throw "Incorrect Start shortcut AppUserModelID: $identity" }
     Write-Output "Start shortcut: $shortcut -> $application, AppUserModelID $identity"
 
+    if (Get-Registration) {
+        $associations = Get-Item -LiteralPath "HKCU:\$capabilities\FileAssociations"
+        $types = @($associations.GetValueNames())
+        $progIds = @($types | ForEach-Object { $associations.GetValue($_) } | Select-Object -Unique)
+        foreach ($progId in $progIds) {
+            $command = (Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\$progId\shell\open\command").'(default)'
+            if ($command -ne "`"$application`" `"%1`"") { throw "Incorrect open command for ${progId}: $command" }
+        }
+        foreach ($type in $types) {
+            $listed = Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\$type\OpenWithProgids" -ErrorAction SilentlyContinue
+            if (!$listed -or $null -eq $listed.($associations.GetValue($type))) { throw "$type does not list $AppName under Open with." }
+        }
+        Write-Output "Open with and Default apps: $($types.Count) file types, opened by $($progIds -join ', ')"
+    }
+
     Invoke-Hidden $application @('--smoke-test')
     Write-Output 'Installed app passed its smoke test without the Qt SDK on PATH.'
     if ($CliExe) {
@@ -65,6 +89,10 @@ try {
         Invoke-Hidden $uninstaller @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
         Start-Sleep -Seconds 2
         if ((Test-Path -LiteralPath $shortcut) -or (Test-Path -LiteralPath $uninstallKey)) { throw 'Temporary installation cleanup was incomplete.' }
+        $left = @($progIds | Where-Object { Test-Path -LiteralPath "HKCU:\Software\Classes\$_" })
+        if ((Get-Registration) -or (Test-Path -LiteralPath "HKCU:\$capabilities") -or $left.Count) {
+            throw 'The file type registrations were not removed.'
+        }
         Write-Output 'Temporary installation, Start shortcut and uninstall entry removed.'
     }
 }

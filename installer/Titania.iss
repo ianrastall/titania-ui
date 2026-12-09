@@ -56,6 +56,10 @@ CloseApplications=yes
 RestartApplications=no
 SolidCompression=yes
 Compression=lzma2/max
+#ifdef RegistryFile
+; Explorer refreshes Open with and Default apps after install and uninstall.
+ChangesAssociations=yes
+#endif
 
 [InstallDelete]
 ; Runtime folders are replaced whole so an upgrade never mixes Qt plugins from two releases.
@@ -70,6 +74,11 @@ Type: filesandordirs; Name: "{app}\licenses"
 #ifdef InstallDeleteFile
 ; Files an earlier release left behind, from Build-TitaniaInstaller.ps1 -DeleteFiles and -DeleteFolders.
   #include InstallDeleteFile
+#endif
+
+#ifdef RegistryFile
+; Open with and Default apps, from Build-TitaniaInstaller.ps1 -FileTypes.
+  #include RegistryFile
 #endif
 
 [Files]

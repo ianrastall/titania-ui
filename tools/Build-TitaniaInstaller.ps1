@@ -24,6 +24,14 @@ param(
     # uninstaller (unins000.*), leave the install folder or contain quotes or braces.
     [string[]] $DeleteFiles = @(),
     [string[]] $DeleteFolders = @(),
+    # File extensions the app opens, such as '.pdf'. Setup lists the app under Open with for each of
+    # them and in Settings > Apps > Default apps, where the user may choose it; Setup never makes it
+    # the default. Uninstall removes the entries and leaves every default the user chose.
+    [string[]] $FileTypes = @(),
+    # What Explorer calls those files when the app opens them, such as 'Book'. Required with -FileTypes.
+    [string] $FileTypeName,
+    # One plain line for Default apps, such as 'Reads books, comics and documents.' Required with -FileTypes.
+    [string] $AppDescription,
     [string] $QtRoot = $env:Qt6_ROOT,
     [string] $RedistRoot = $env:VCToolsRedistDir,
     [string] $Iscc
@@ -63,6 +71,45 @@ $deletions = @(
     foreach ($pattern in $DeleteFolders) { "Type: filesandordirs; Name: ""{app}\$(Test-DeletePattern $pattern)""" }
 )
 
+# Open with and Default apps: one ProgID for every type, the Applications entry and the capabilities.
+$registry = @()
+if ($FileTypes.Count) {
+    if (!$FileTypeName -or !$AppDescription) { throw '-FileTypes needs -FileTypeName and -AppDescription.' }
+    foreach ($text in $AppName, $AppExe, $FileTypeName, $AppDescription) {
+        if ($text.IndexOfAny([char[]]'"{}') -ge 0) { throw "'$text' may not contain quotes or braces." }
+    }
+    $types = @($FileTypes | ForEach-Object {
+        if ($_ -notmatch '^\.[A-Za-z0-9][A-Za-z0-9_-]*$') { throw "File type '$_' must be an extension such as '.pdf'." }
+        $_.ToLowerInvariant()
+    } | Select-Object -Unique)
+    $progId = "$AppUserModelId." + ($FileTypeName -replace '[^A-Za-z0-9]', '')
+    $capabilities = "Software\Titania\$AppName\Capabilities"
+    $open = '"""{app}\' + $AppExe + '"" ""%1"""'
+    $registry = @(
+        '[Registry]'
+        # Uninstall removes entries in reverse order, so these parents go last, and only when empty:
+        # the app's settings live under the same key and are kept.
+        'Root: HKA; Subkey: "Software\Titania"; Flags: uninsdeletekeyifempty'
+        "Root: HKA; Subkey: ""Software\Titania\$AppName""; Flags: uninsdeletekeyifempty"
+        "Root: HKA; Subkey: ""Software\Classes\$progId""; ValueType: string; ValueName: """"; ValueData: ""$FileTypeName""; Flags: uninsdeletekey"
+        "Root: HKA; Subkey: ""Software\Classes\$progId""; ValueType: string; ValueName: ""FriendlyTypeName""; ValueData: ""$FileTypeName"""
+        "Root: HKA; Subkey: ""Software\Classes\$progId""; ValueType: string; ValueName: ""AppUserModelID""; ValueData: ""$AppUserModelId"""
+        "Root: HKA; Subkey: ""Software\Classes\$progId\DefaultIcon""; ValueType: string; ValueName: """"; ValueData: ""{app}\$AppExe,0"""
+        "Root: HKA; Subkey: ""Software\Classes\$progId\shell\open\command""; ValueType: string; ValueName: """"; ValueData: $open"
+        "Root: HKA; Subkey: ""Software\Classes\Applications\$AppExe""; ValueType: string; ValueName: ""FriendlyAppName""; ValueData: ""$AppName""; Flags: uninsdeletekey"
+        "Root: HKA; Subkey: ""Software\Classes\Applications\$AppExe\shell\open\command""; ValueType: string; ValueName: """"; ValueData: $open"
+        "Root: HKA; Subkey: ""$capabilities""; ValueType: string; ValueName: ""ApplicationName""; ValueData: ""$AppName""; Flags: uninsdeletekey"
+        "Root: HKA; Subkey: ""$capabilities""; ValueType: string; ValueName: ""ApplicationDescription""; ValueData: ""$AppDescription"""
+        "Root: HKA; Subkey: ""$capabilities""; ValueType: string; ValueName: ""ApplicationIcon""; ValueData: ""{app}\$AppExe,0"""
+        "Root: HKA; Subkey: ""Software\RegisteredApplications""; ValueType: string; ValueName: ""$AppName""; ValueData: ""$capabilities""; Flags: uninsdeletevalue"
+        foreach ($type in $types) {
+            "Root: HKA; Subkey: ""Software\Classes\$type\OpenWithProgids""; ValueType: string; ValueName: ""$progId""; ValueData: """"; Flags: uninsdeletevalue"
+            "Root: HKA; Subkey: ""Software\Classes\Applications\$AppExe\SupportedTypes""; ValueType: string; ValueName: ""$type""; ValueData: """""
+            "Root: HKA; Subkey: ""$capabilities\FileAssociations""; ValueType: string; ValueName: ""$type""; ValueData: ""$progId"""
+        }
+    )
+}
+
 $BuildDir = (Resolve-Path -LiteralPath $BuildDir).Path
 if (!$Version) {
     $cache = Get-Content -LiteralPath (Join-Path $BuildDir 'CMakeCache.txt')
@@ -72,6 +119,7 @@ if (!$Version) {
 }
 
 $deleteFile = $null
+$registryFile = $null
 $output = New-Item -ItemType Directory -Force -Path $OutputDir
 $stage = New-Item -ItemType Directory -Path (Join-Path $output.FullName ('stage-' + [guid]::NewGuid().ToString('N')))
 try {
@@ -118,6 +166,11 @@ try {
         Set-Content -LiteralPath $deleteFile -Encoding utf8 -Value (@('[InstallDelete]') + $deletions)
         $extra += "/DInstallDeleteFile=$deleteFile"
     }
+    if ($registry.Count) {
+        $registryFile = "$($stage.FullName)-registry.iss"
+        Set-Content -LiteralPath $registryFile -Encoding utf8 -Value $registry
+        $extra += "/DRegistryFile=$registryFile"
+    }
     Invoke-Checked $Iscc (@(
         '/Q', "/O$($output.FullName)",
         "/DAppName=$AppName", "/DAppExe=$AppExe", "/DAppId=$($AppId.ToString().ToUpperInvariant())",
@@ -130,7 +183,9 @@ try {
     Write-Output "Built $setup ($AppName $Version)"
 } finally {
     # The staging folder is unique to this run and lies under the output folder.
-    if ($deleteFile) { Remove-Item -LiteralPath $deleteFile -Force -ErrorAction SilentlyContinue }
+    foreach ($file in $deleteFile, $registryFile) {
+        if ($file) { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
+    }
     $resolved = (Resolve-Path -LiteralPath $stage.FullName).Path
     if ($resolved.StartsWith($output.FullName.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
         Remove-Item -LiteralPath $resolved -Recurse -Force
