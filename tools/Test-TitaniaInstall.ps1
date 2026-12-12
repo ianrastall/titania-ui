@@ -6,6 +6,7 @@
     runs the installed app's smoke test (and optionally the CLI) with the Qt SDK and toolchain removed
     from PATH, checks the file types registered for Open with and Default apps, then uninstalls and
     confirms the shortcut, the uninstall entry and those registrations are gone.
+    Pass -ExpectedFileTypes to require registration and check it against the app's full extension list.
     Refuses to run when the app is already installed, so a real installation is never disturbed.
 #>
 param(
@@ -16,7 +17,8 @@ param(
     [Parameter(Mandatory)] [string] $AppUserModelId,
     [string] $WorkDir = (Split-Path -Parent $Setup),
     [string] $CliExe,
-    [string[]] $CliArguments = @('--version')
+    [string[]] $CliArguments = @('--version'),
+    [string[]] $ExpectedFileTypes = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -59,13 +61,28 @@ try {
     if ($identity -ne $AppUserModelId) { throw "Incorrect Start shortcut AppUserModelID: $identity" }
     Write-Output "Start shortcut: $shortcut -> $application, AppUserModelID $identity"
 
-    if (Get-Registration) {
+    $registration = Get-Registration
+    if ($ExpectedFileTypes.Count -and !$registration) {
+        throw "$AppName is missing from Default apps."
+    }
+    if ($registration) {
         $associations = Get-Item -LiteralPath "HKCU:\$capabilities\FileAssociations"
         $types = @($associations.GetValueNames())
+        if ($ExpectedFileTypes.Count -and (Compare-Object $ExpectedFileTypes $types)) {
+            throw "$AppName registered different file types than expected."
+        }
         $progIds = @($types | ForEach-Object { $associations.GetValue($_) } | Select-Object -Unique)
+        $supported = Get-Item -LiteralPath "HKCU:\Software\Classes\Applications\$AppExe\SupportedTypes"
+        if (Compare-Object $types $supported.GetValueNames()) {
+            throw "$AppExe has different SupportedTypes than the Default apps registration."
+        }
         foreach ($progId in $progIds) {
             $command = (Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\$progId\shell\open\command").'(default)'
             if ($command -ne "`"$application`" `"%1`"") { throw "Incorrect open command for ${progId}: $command" }
+            # This value hides the app from Open with and Default apps.
+            if ($null -ne (Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\$progId").AppUserModelID) {
+                throw "$progId has an AppUserModelID value."
+            }
         }
         foreach ($type in $types) {
             $listed = Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\$type\OpenWithProgids" -ErrorAction SilentlyContinue

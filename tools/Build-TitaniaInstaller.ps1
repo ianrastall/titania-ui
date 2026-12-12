@@ -100,7 +100,9 @@ if ($FileTypes.Count) {
         "Root: HKA; Subkey: ""Software\Titania\$AppName""; Flags: uninsdeletekeyifempty"
         "Root: HKA; Subkey: ""Software\Classes\$progId""; ValueType: string; ValueName: """"; ValueData: ""$FileTypeName""; Flags: uninsdeletekey"
         "Root: HKA; Subkey: ""Software\Classes\$progId""; ValueType: string; ValueName: ""FriendlyTypeName""; ValueData: ""$FileTypeName"""
-        "Root: HKA; Subkey: ""Software\Classes\$progId""; ValueType: string; ValueName: ""AppUserModelID""; ValueData: ""$AppUserModelId"""
+        # No AppUserModelID on the ProgID: without an Application subkey beside it, Windows leaves the
+        # app out of Open with and Default apps. Setup removes the value that 0.5.0 to 0.7.0 wrote.
+        "Root: HKA; Subkey: ""Software\Classes\$progId""; ValueType: none; ValueName: ""AppUserModelID""; Flags: deletevalue"
         "Root: HKA; Subkey: ""Software\Classes\$progId\DefaultIcon""; ValueType: string; ValueName: """"; ValueData: ""{app}\$AppExe,0"""
         "Root: HKA; Subkey: ""Software\Classes\$progId\shell\open\command""; ValueType: string; ValueName: """"; ValueData: $open"
         "Root: HKA; Subkey: ""Software\Classes\Applications\$AppExe""; ValueType: string; ValueName: ""FriendlyAppName""; ValueData: ""$AppName""; Flags: uninsdeletekey"
