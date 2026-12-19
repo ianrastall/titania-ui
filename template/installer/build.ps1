@@ -1,4 +1,4 @@
-# Builds build\installer\__APP_EXE__Setup.exe from the Release preset.
+# Builds __APP_EXE__Setup.exe in the repository root from the Release preset.
 # Run inside D:\titania\toolchain\Enter-Toolchain.ps1 after building windows-msvc-release.
 param([string] $Preset = 'windows-msvc-release')
 
@@ -11,5 +11,5 @@ $build = Join-Path $root "build\$Preset"
     -BuildDir $build `
     -Files @('__APP_EXE__.exe', '__APP_SLUG__-cli.exe') `
     -SetupIcon (Join-Path $root 'app\resources\app.ico') `
-    -OutputDir (Join-Path $root 'build\installer') `
+    -OutputDir $root `
     -Notices @((Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD_PARTY.md'))

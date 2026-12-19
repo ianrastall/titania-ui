@@ -11,7 +11,7 @@ To have a coding agent build an app with it, see [Direct an LLM to use titania-u
 D:\titania\titania-ui\tools\New-TitaniaApp.ps1 -Name 'Example Tool'
 ```
 
-This creates `D:\titania\example-tool` with `core`, `core_c`, `cli`, `viewmodels`, `app`, the tests, the installer scripts, a monogram icon and a first commit, pinned to the latest titania-ui tag. Building it and running `installer\build.ps1` gives a working `ExampleToolSetup.exe`.
+This creates `D:\titania\example-tool` with `core`, `core_c`, `cli`, `viewmodels`, `app`, the tests, the installer scripts, a monogram icon and a first commit, pinned to the latest titania-ui tag. Building it and running `installer\build.ps1` gives a working `ExampleToolSetup.exe` in the app's root folder.
 
 ## Use in an existing app
 

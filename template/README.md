@@ -23,4 +23,4 @@ ctest --preset windows-msvc-release
 .\installer\test.ps1
 ```
 
-`build\windows-msvc-release\bin` holds the app, the CLI, the C ABI DLL and the tests. Setup is written to `build\installer\__APP_EXE__Setup.exe`. See [architecture](docs/architecture.md), [handoff](HANDOFF.md) and [third-party dependencies](THIRD_PARTY.md). __APP_NAME__ is licensed under the [MIT License](LICENSE).
+`build\windows-msvc-release\bin` holds the app, the CLI, the C ABI DLL and the tests. Setup is written to `__APP_EXE__Setup.exe` in the repository root. See [architecture](docs/architecture.md), [handoff](HANDOFF.md) and [third-party dependencies](THIRD_PARTY.md). __APP_NAME__ is licensed under the [MIT License](LICENSE).
