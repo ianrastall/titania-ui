@@ -1,6 +1,6 @@
 # titania-ui
 
-The shared library and tooling for Titania apps: the dark theme and accent, the Settings window, Segoe Fluent command icons, About, docking styles, CMake conventions, the per-user installer, the install check, the style check and the new-app template. It implements the stack and style standards (`design-specs` in the author's workspace, not published here).
+The shared library and tooling for Titania apps: the dark theme and accent, the Settings window, Segoe Fluent command icons, About, docking styles, CMake conventions, the per-user installer, the install check, the style check and the new-app template. It implements [the stack standard](design-specs/stack.md) and [the style standard](design-specs/style.md).
 
 To have a coding agent build an app with it, see [Direct an LLM to use titania-ui](#direct-an-llm-to-use-titania-ui).
 
@@ -60,9 +60,9 @@ Settings controls update their in-memory state immediately. Link `titania::setti
 
 ## Direct an LLM to use titania-ui
 
-A coding agent that can read files and run commands, such as Claude Code or Codex, can create an app with this library or move an existing Qt Widgets app to it. Give it one of the prompts below, the rules, and a description of the app.
+A coding agent that can read files and run commands, such as Claude Code or Codex, can create an app with this library or move an existing Qt Widgets app to it. Give it one of the prompts below, the rules, and a description of the app. The rules are a summary; [the style standard](design-specs/style.md) and [the stack standard](design-specs/stack.md) hold the full detail.
 
-A chat model without file access can write code but cannot build it or run the checks. Paste it the rules, the headers in `include/titania`, and `template/app/main.cpp`, `main_window.hpp` and `main_window.cpp`.
+A chat model without file access can write code but cannot build it or run the checks. Paste it the rules, the two standards, the headers in `include/titania`, and `template/app/main.cpp`, `main_window.hpp` and `main_window.cpp`.
 
 ### What the computer needs
 
@@ -74,7 +74,7 @@ A chat model without file access can write code but cannot build it or run the c
 - PowerShell 7
 - Inno Setup 6, only to build an installer
 
-Paths under `D:\titania` in this repository are from the author's computer. Its `toolchain` and `design-specs` folders are not published. Use your own developer prompt in place of `Enter-Toolchain.ps1`, and the rules below in place of the standards.
+Paths under `D:\titania` in this repository are from the author's computer. Its `toolchain` folder is not published, so use your own developer prompt in place of `Enter-Toolchain.ps1`. Read `D:\titania\design-specs` as the [`design-specs`](design-specs) folder here.
 
 The presets stop on any compiler other than MSVC 14.52. Configuring with `-DTITANIA_REQUIRE_MSVC_1452=OFF` removes that check, but other compilers are not tested.
 
@@ -84,7 +84,7 @@ The presets stop on any compiler other than MSVC 14.52. Configuring with `-DTITA
 Create a Windows desktop app named "<App name>" with titania-ui.
 
 1. Make a full clone of https://github.com/ianrastall/titania-ui. A shallow clone can lack the release tag the next steps need.
-2. Read README.md, the headers in include/titania, and the files in template/app.
+2. Read README.md, design-specs/stack.md, design-specs/style.md, the headers in include/titania, and the files in template/app.
 3. In PowerShell 7, run:
    tools\New-TitaniaApp.ps1 -Name '<App name>' -Author '<Your name>' -Destination '<folder>'
 4. In the new app, replace the contents of AGENTS.md with the rules from "Rules for the LLM" in the titania-ui README.
@@ -99,7 +99,7 @@ Follow AGENTS.md. After each change, build and run ctest, and show me the output
 ```text
 Move this Qt Widgets app to titania-ui.
 
-1. Read README.md, include/titania and template/app in https://github.com/ianrastall/titania-ui.
+1. Read README.md, design-specs, include/titania and template/app in https://github.com/ianrastall/titania-ui.
 2. List every palette, style, style sheet and color literal in this app, and tell me which ones will change. Wait for my reply.
 3. Add titania-ui with the CMake block under "Use in an existing app", pinned to its latest tag.
 4. Call titania::prepareProcess before QApplication is constructed and titania::initialize after it, as in template/app/main.cpp.
@@ -116,6 +116,7 @@ Add the rules from "Rules for the LLM" in that README to AGENTS.md. Keep the app
 Put these in the app's `AGENTS.md`, `CLAUDE.md` or equivalent file.
 
 ```markdown
+- Follow design-specs/stack.md and design-specs/style.md in https://github.com/ianrastall/titania-ui. Record any exception in `docs/titania-exceptions.md`.
 - Use C++23, Qt 6.12 Widgets, and the shipped CMake presets.
 - Keep Qt out of `core`, `core_c` and `cli`. View models link Qt Core and Gui only. Widgets hold no domain logic.
 - Call `titania::prepareProcess` before constructing `QApplication`, and `titania::initialize` after.
